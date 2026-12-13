@@ -40,8 +40,8 @@ function stagedBattle() {
   state.stats.kills = 2; state.stats.heightKills = 1; state.stats.flankKills = 1;
   state.stats.abilitiesUsed = 3; state.stats.healed = 14; state.stats.tilesMoved = 46;
   state.stats.cliffShots = 2; state.stats.shielded = 18;
-  pushLog(state, 'Ember Archer → Gilt Knight: DMG 30 = BASE 10 × HEIGHT ×2 × FLANK ×1.5 (100%).');
-  pushLog(state, 'TOLLMASTER GREED: “The bridge is mine. The hill is rented.”');
+  pushLog(state, 'Ember Archer → Gilt Knight: 30 = 10×2×1.5 (100%).');
+  pushLog(state, 'TOLLMASTER GREED: “The hill is rented.”');
   pushLog(state, 'Coal Knight holds the ruin. The slope is ours.');
   // The archer stands on an ash cliff; the hovered foe stands on the plain
   // below with the scout at his back — the preview shows the full formula:

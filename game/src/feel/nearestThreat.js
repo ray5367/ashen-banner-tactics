@@ -24,7 +24,9 @@ export function nearestThreats(state) {
           worst = {
             target: p, attacker: e, damage: preview.damage,
             hitChance: preview.hitChance, expected,
-            height: preview.heightMul > 1, kills: preview.kills,
+            base: preview.base, heightMul: preview.heightMul,
+            flank: preview.flank, cover: preview.cover,
+            shieldSoak: preview.shieldSoak, kills: preview.kills,
             distance: manhattan(e.x, e.y, p.x, p.y),
           };
         }
@@ -37,8 +39,14 @@ export function nearestThreats(state) {
 
 export function threatLine(threat) {
   if (!threat) return 'No enemy can reach your line next turn. Climb freely.';
-  const height = threat.height ? ' from HIGH GROUND ×2' : '';
+  // Print every multiplier the preview applied, so the arithmetic on
+  // screen reconciles: BASE x HIGH GROUND x FLANK x COVER - SHIELD.
+  const mods =
+    (threat.heightMul > 1 ? ' × HIGH GROUND ×2' : '') +
+    (threat.flank ? ' × FLANK ×1.5' : '') +
+    (threat.cover ? ' × COVER ×0.5' : '') +
+    (threat.shieldSoak ? ` − SHIELD ${threat.shieldSoak}` : '');
   const kill = threat.kills ? ' — LETHAL' : '';
-  return `${threat.attacker.name} reaches ${threat.target.name} next turn${height}: ` +
-    `${threat.damage} dmg at ${threat.hitChance}%${kill}.`;
+  return `${threat.attacker.name} reaches ${threat.target.name}: ` +
+    `BASE ${threat.base}${mods} = ${threat.damage} dmg at ${threat.hitChance}%${kill}.`;
 }

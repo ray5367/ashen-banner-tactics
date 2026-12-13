@@ -104,7 +104,18 @@ function drawBoard(ctx, app, state) {
     const bw = TILE * 0.78;
     bar(ctx, px - bw / 2, py + TILE * 0.4, bw, 5, u.hp / u.maxHp,
       u.side === 'player' ? PALETTE.heal : PALETTE.blood);
-    if (u.shield > 0) text(ctx, `⛨${u.shield}`, px + bw / 2 + 2, py + TILE * 0.42, 10, PALETTE.shieldBlue, { bold: true, shadow: true });
+    if (u.shield > 0) {
+      // Shield points on a dark pill, big enough to read at a glance.
+      const label = `⛨${u.shield}`;
+      ctx.font = 'bold 12px Verdana, Geneva, sans-serif';
+      const pillW = ctx.measureText(label).width + 9;
+      const pillX = px + bw / 2 + 3, pillY = py + TILE * 0.42 - 8;
+      ctx.fillStyle = 'rgba(13,11,8,0.85)';
+      ctx.strokeStyle = PALETTE.shieldBlue;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.rect(pillX, pillY, pillW, 16); ctx.fill(); ctx.stroke();
+      text(ctx, label, pillX + pillW / 2, pillY + 8, 12, PALETTE.shieldBlue, { align: 'center', bold: true });
+    }
     if (u.burnTurns > 0) text(ctx, '🔥', px - bw / 2 - 4, py - TILE * 0.34, 12, PALETTE.emberBright, { align: 'right' });
     if (u.isCommander) text(ctx, '♛', px, py - TILE * 0.52, 15, PALETTE.gold, { align: 'center', bold: true, shadow: true });
   }
@@ -155,7 +166,7 @@ function drawSidePanel(ctx, app, state) {
   }
 
   // --- Damage preview / nearest threat ---
-  panel(ctx, PANEL_X + 10, y, PANEL_W - 20, 92, 'DAMAGE PREVIEW — BEFORE YOU COMMIT');
+  panel(ctx, PANEL_X + 10, y, PANEL_W - 20, 88, 'DAMAGE PREVIEW — BEFORE YOU COMMIT');
   const preview = computeHoverPreview(app, state, cur);
   if (preview) {
     text(ctx, preview.formula, PANEL_X + 20, y + 42, 13.5, PALETTE.gold, { bold: true });
@@ -169,21 +180,29 @@ function drawSidePanel(ctx, app, state) {
       'Blue tiles are where you can walk; climb before you fire.',
       PANEL_X + 20, y + 62, PANEL_W - 40, 16, 11.5, PALETTE.boneDim);
   }
-  y += 100;
+  y += 94;
 
-  panel(ctx, PANEL_X + 10, y, PANEL_W - 20, 64, '⚠ NEAREST THREAT — NEXT TURN');
+  panel(ctx, PANEL_X + 10, y, PANEL_W - 20, 70, '⚠ NEAREST THREAT — NEXT TURN');
   const threats = app.threatCache && app.threatCache.round === state.round && app.threatCache.turn === state.turnIdx
     ? app.threatCache.list : null;
   const list = threats || nearestThreats(state);
   if (!threats) app.threatCache = { round: state.round, turn: state.turnIdx, list };
-  wrapText(ctx, threatLine(list[0]), PANEL_X + 20, y + 38, PANEL_W - 40, 16, 12,
+  wrapText(ctx, threatLine(list[0]), PANEL_X + 20, y + 34, PANEL_W - 40, 15, 12,
     list[0] && list[0].kills ? '#ff7a5c' : PALETTE.bone, { bold: !!(list[0] && list[0].kills) });
   // --- Log + end turn ---
+  // Entries wrap to the panel width (never ellipsized mid-formula);
+  // whole entries are kept, newest first, up to the 3 lines that fit.
   const logY = BOARD_Y + 486 - 110;
   panel(ctx, PANEL_X + 10, logY, PANEL_W - 20, 64, 'BATTLE LOG');
-  state.log.slice(-3).forEach((line, i) => {
-    const shown = line.length > 52 ? line.slice(0, 51) + '…' : line;
-    text(ctx, shown, PANEL_X + 20, logY + 32 + i * 13, 11, i === 2 ? PALETTE.bone : PALETTE.boneDim);
+  const logLines = [];
+  for (let i = state.log.length - 1; i >= 0 && logLines.length < 3; i--) {
+    const wrapped = wrapLogEntry(ctx, state.log[i], PANEL_W - 40, 11);
+    if (logLines.length + wrapped.length > 3) break;
+    logLines.unshift(...wrapped.map((line) => ({ line, newest: i === state.log.length - 1 })));
+  }
+  logLines.forEach((entry, i) => {
+    text(ctx, entry.line, PANEL_X + 20, logY + 33 + i * 13, 11,
+      entry.newest ? PALETTE.bone : PALETTE.boneDim);
   });
   const playerTurn = cur && cur.side === 'player' && !state.result;
   button(ctx, app, PANEL_X + 10, BOARD_Y + 486 - 40, 200, 34,
@@ -217,4 +236,32 @@ function computeHoverPreview(app, state, cur) {
     }
   }
   return null;
+}
+
+// Word-wrap one log entry to the panel width, at most 2 lines; a
+// second line that still overflows is ellipsized at a word boundary.
+function wrapLogEntry(ctx, entry, maxWidth, size) {
+  ctx.font = `${size}px Verdana, Geneva, sans-serif`;
+  if (ctx.measureText(entry).width <= maxWidth) return [entry];
+  const words = entry.split(' ');
+  const lines = [];
+  let line = '';
+  let truncated = false;
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      if (lines.length === 1) { truncated = true; break; }
+      lines.push(line);
+      line = word;
+    } else line = test;
+  }
+  if (line) lines.push(line);
+  if (truncated || ctx.measureText(lines[1]).width > maxWidth) {
+    let s = lines[1];
+    while (s.length > 1 && ctx.measureText(s + '…').width > maxWidth) {
+      s = s.slice(0, s.lastIndexOf(' ') > 0 ? s.lastIndexOf(' ') : -1);
+    }
+    lines[1] = s + '…';
+  }
+  return lines;
 }

@@ -203,7 +203,7 @@ export function doAttack(state, attacker, target, opts = {}) {
     type: 'hit', x: target.x, y: target.y, unitId: target.id, amount: p.damage,
     height: p.heightMul > 1, flank: p.flank, formula: p.formula,
   });
-  pushLog(state, `${attacker.name} → ${target.name}: ${p.formula} (${p.hitChance}%).`);
+  pushLog(state, `${attacker.name} → ${target.name}: ${p.compact} (${p.hitChance}%).`);
   maybeCommanderPhase(state, target);
   if (target.hp <= 0) {
     if (attacker.side === 'player') {

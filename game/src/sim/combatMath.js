@@ -46,10 +46,17 @@ export function previewAttack(board, units, attacker, target, opts = {}) {
     (flank ? ' × FLANK ×1.5' : '') +
     (cover ? ' × COVER ×0.5' : '') +
     (shieldSoak ? ` − SHIELD ${shieldSoak}` : '');
+  // One-line form for the battle log: same arithmetic, no labels,
+  // short enough to print whole instead of ellipsizing mid-formula.
+  const compact = `${damage} = ${base}` +
+    (heightMul > 1 ? '×2' : '') +
+    (flank ? '×1.5' : '') +
+    (cover ? '×0.5' : '') +
+    (shieldSoak ? `−${shieldSoak}` : '');
 
   return {
     base, heightMul, flank, flankMul, cover, coverMul, raw, shieldSoak,
-    damage, hitChance, reasons, formula,
+    damage, hitChance, reasons, formula, compact,
     kills: damage >= target.hp,
     heightAdvantage: hA - hT,
   };
